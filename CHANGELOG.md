@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `boundActionTypes` no longer reads the field name. A cumulative bound without `appliesTo` now
+  governs every action type (protocol.md → *Bounds Schema*, rules 3 and 7; deviation rule D2).
+  Before, a count bound named `<x>_daily_max` / `_weekly_max` / `_monthly_max` without `appliesTo`
+  was narrowed to action type `x`. Only profile versions whose count bounds lack `appliesTo` see a
+  difference, and only in one direction: the bound now counts more action types, never fewer.
+  `transaction_count_*` bounds and sum bounds read as before. The signature is unchanged.
+
 ## 0.17.0 — 2026-11-20 (browser-safe entry)
 
 - New subpath `@humanagencyp/hap-core/browser`: the mandate, owner-signature, profile and

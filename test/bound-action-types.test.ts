@@ -29,12 +29,22 @@ describe('boundActionTypes', () => {
       .toEqual(['order']);
   });
 
-  it('an undeclared count bound named for an action counts that action', () => {
-    expect(boundActionTypes('delete_daily_max', f({ boundType: { kind: 'cumulative_count', window: 'daily' } }))).toEqual(['delete']);
+  it('an undeclared count bound governs every action type, whatever its name', () => {
+    // The name is never read (Bounds Schema rule 3): `delete_daily_max` without
+    // appliesTo is not narrowed to "delete", and `booking_daily_max` is not
+    // narrowed to "booking" (which once skipped calendar's limit for every write).
+    for (const name of ['delete_daily_max', 'booking_daily_max', 'post_monthly_max', 'transaction_count_daily_max', 'limit']) {
+      expect(boundActionTypes(name, f({ boundType: { kind: 'cumulative_count', window: 'daily' } })), name).toBeUndefined();
+    }
   });
 
-  it('transaction_* and undeclared sums govern every action type', () => {
-    expect(boundActionTypes('transaction_count_daily_max', f({ boundType: { kind: 'cumulative_count', window: 'daily' } }))).toBeUndefined();
+  it('an undeclared sum governs every action type', () => {
     expect(boundActionTypes('amount_daily_max', f({ boundType: { kind: 'cumulative_sum', of: 'amount', window: 'daily' } }))).toBeUndefined();
+    expect(boundActionTypes('spend_monthly_max', f({ boundType: { kind: 'cumulative_sum', of: 'amount', window: 'monthly' } }))).toBeUndefined();
+  });
+
+  it('two bounds with the same declaration select the same action types, whatever their names', () => {
+    const def = f({ appliesTo: ['write'], boundType: { kind: 'cumulative_count', window: 'daily' } });
+    expect(boundActionTypes('delete_daily_max', def)).toEqual(boundActionTypes('write_daily_max', def));
   });
 });
