@@ -298,19 +298,16 @@ async function verifyOneMandateErrors(blob: string, opts: MandateCheckOptions): 
  * local cumulative enforcement is removed (protocol.md → *Enforcement
  * Authority*: cumulative bounds are AS-only). Exported so a gateway's own
  * usage display partitions totals the same way the Authority Server does.
+ *
+ * Read from the profile only (*Bounds Schema*, rules 3 and 7): the bound's
+ * `appliesTo`, or every action type when it declares none. The field name is
+ * never read; `fieldName` is kept so existing callers need no change.
  */
 export function boundActionTypes(
-  fieldName: string,
+  _fieldName: string,
   fieldDef: ProfileBoundsField,
 ): readonly string[] | undefined {
-  if (fieldDef.appliesTo) return fieldDef.appliesTo;
-
-  const bt = fieldDef.boundType;
-  if (!bt || bt.kind !== 'cumulative_count') return undefined;
-
-  const prefix = fieldName.replace(/_(?:daily|monthly|weekly)_max$/, '');
-  if (prefix === fieldName || prefix.startsWith('transaction')) return undefined;
-  return [prefix];
+  return fieldDef.appliesTo;
 }
 
 /**
