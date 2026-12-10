@@ -28,6 +28,8 @@ npm install @humanagencyp/hap-core
 - **Errors** — the canonical v0.7 error-code list (`HapErrorCode`, `HapError`)
 - **base64url** — strict (no padding, no standard-base64 characters) encode/decode
 - **Profiles registry** — `registerProfile`, `getProfile`, `getAllProfiles`, `clearProfiles`
+- **Proposal content** — the JCS fingerprint of a proposal's arguments and its encryption to the readers (`computeProposalContentHash`, `encryptProposalContent`/`decryptProposalContent`, `generateReaderKeyPair`)
+- **Device keys** (experimental) — chain of devices, checks, pairing and mandate grants, as the `deviceKeys` namespace or the `@humanagencyp/hap-core/device-keys` entry. The protocol does not define device enrolment yet; anything here may change in any release.
 
 ### In a browser
 
