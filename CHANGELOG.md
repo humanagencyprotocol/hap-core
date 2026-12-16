@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `boundActionTypes()` follows Bounds Schema rules 3 and 7: a bound's `appliesTo`, otherwise every
+  action type of the profile. It no longer reads the field name (`write_daily_max` without
+  `appliesTo` used to return `['write']`, narrower than what the Authority Server counts). New
+  optional third argument `registry` (the profile's `boundsSchema.actionTypes`) returns "every
+  action type" as that list; without it `undefined` still means "all". The first argument is
+  ignored and kept so callers compile. Needs a release.
+
 ## 0.17.0 — 2026-11-20 (browser-safe entry)
 
 - New subpath `@humanagencyp/hap-core/browser`: the mandate, owner-signature, profile and
