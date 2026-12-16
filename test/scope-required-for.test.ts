@@ -70,6 +70,7 @@ describe('a constrained dimension the call does not expose', () => {
     const r = await check(GUARDED, { action_type: 'send', recipient_count: 1 });
     expect(r.approved).toBe(false);
     if (!r.approved) {
+      expect(r.errors[0].code).toBe('SCOPE_INVALID_VALUE');
       expect(r.errors[0].field).toBe('allowed_recipients');
       expect(r.errors[0].message).toMatch(/no allowed_recipients to check/i);
     }
@@ -101,6 +102,7 @@ describe('a constrained dimension the call does not expose', () => {
       allowed_recipients: 'stranger@elsewhere.com',
     });
     expect(r.approved).toBe(false);
+    if (!r.approved) expect(r.errors.map((e) => e.code)).toEqual(['SCOPE_INVALID_VALUE']);
   });
 
   it('a profile without requiredFor keeps its previous behaviour', async () => {

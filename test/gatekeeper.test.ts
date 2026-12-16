@@ -56,7 +56,7 @@ describe('gatekeeper', () => {
       }
     });
 
-    it('rejects a currency outside the scope — BOUND_EXCEEDED', async () => {
+    it('rejects a currency outside the scope — SCOPE_INVALID_VALUE', async () => {
       const blob = await createTestMandate({ keyPair, bounds: routineBounds, scope: routineScope, profile: CHARGE_PROFILE_V4 });
       const result = await verify({
         bounds: routineBounds, scope: routineScope, mandates: [blob],
@@ -64,7 +64,9 @@ describe('gatekeeper', () => {
       });
       expect(result.approved).toBe(false);
       if (!result.approved) {
-        expect(result.errors.some((e) => e.code === 'BOUND_EXCEEDED' && e.field === 'currency')).toBe(true);
+        expect(result.errors.some((e) => e.code === 'SCOPE_INVALID_VALUE' && e.field === 'currency')).toBe(true);
+        // A scope constraint is not a bound: no bound code on a scope refusal.
+        expect(result.errors.map((e) => e.code)).toEqual(['SCOPE_INVALID_VALUE']);
       }
     });
 
@@ -194,7 +196,7 @@ describe('gatekeeper', () => {
       expect(result.approved).toBe(false);
       if (!result.approved) {
         expect(result.errors.some((e) =>
-          e.code === 'BOUND_EXCEEDED' && e.field === 'allowed_domains' && e.message.includes('example.com'),
+          e.code === 'SCOPE_INVALID_VALUE' && e.field === 'allowed_domains' && e.message.includes('example.com'),
         )).toBe(true);
       }
     });
@@ -227,7 +229,7 @@ describe('gatekeeper', () => {
       expect(result.approved).toBe(false);
       if (!result.approved) {
         expect(result.errors.some((e) =>
-          e.code === 'BOUND_EXCEEDED' && e.field === 'allowed_domains' && e.message.includes('evil.com'),
+          e.code === 'SCOPE_INVALID_VALUE' && e.field === 'allowed_domains' && e.message.includes('evil.com'),
         )).toBe(true);
       }
     });

@@ -443,6 +443,11 @@ function checkBounds(
 /**
  * Check scope param values against scopeSchema enum/subset constraints.
  * Scope enum fields constrain the allowed values in execution.
+ *
+ * Every refusal here is `SCOPE_INVALID_VALUE` (protocol.md → *Error Codes*: "A scope
+ * value violates the profile's ... enum/subset constraint"; *Validation Steps*, step 10).
+ * `BOUND_EXCEEDED` is for bounds only: a scope constraint is not a bound, and the
+ * Authority Server never sees scope, so a caller can tell from the code which side refused.
  */
 function checkScopeConstraints(
   scope: AgentScopeParams,
@@ -470,7 +475,7 @@ function checkScopeConstraints(
 
       if (constrained && engaged && (actualValue === undefined || actualValue === '')) {
         errors.push({
-          code: 'BOUND_EXCEEDED',
+          code: 'SCOPE_INVALID_VALUE',
           field: fieldName,
           message:
             `Authorization limits "${fieldName}" to [${boundValue}], but this ` +
@@ -497,7 +502,7 @@ function checkScopeConstraints(
 
         if (!allowed.includes(actualStr)) {
           errors.push({
-            code: 'BOUND_EXCEEDED',
+            code: 'SCOPE_INVALID_VALUE',
             field: fieldName,
             message: `Value "${actualStr}" not in authorized scope values [${allowed.join(', ')}]`,
             bound: boundValue,
@@ -519,7 +524,7 @@ function checkScopeConstraints(
         const disallowed = actuals.filter(v => !allowed.includes(v));
         if (disallowed.length > 0) {
           errors.push({
-            code: 'BOUND_EXCEEDED',
+            code: 'SCOPE_INVALID_VALUE',
             field: fieldName,
             message: `Values [${disallowed.join(', ')}] not in authorized set [${allowed.join(', ')}]`,
             bound: boundValue,

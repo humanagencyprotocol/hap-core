@@ -8,6 +8,14 @@
   optional third argument `registry` (the profile's `boundsSchema.actionTypes`) returns "every
   action type" as that list; without it `undefined` still means "all". The first argument is
   ignored and kept so callers compile. Needs a release.
+- A scope constraint that refuses a call now answers `SCOPE_INVALID_VALUE` (was `BOUND_EXCEEDED`):
+  a value outside an `enum` scope field, a value outside a `subset` scope field, and a call that
+  exposes no value for a constraint that declares `requiredFor` for its action type. Protocol 0.8,
+  *Error Codes*: `BOUND_EXCEEDED` is a bound (per-transaction, or an absent value under a bound's
+  `requiredFor`); `SCOPE_INVALID_VALUE` is the Gatekeeper's refusal of a scope value. The messages,
+  `field`, `bound` and `actual` are unchanged. A caller that tests for `BOUND_EXCEEDED` to catch a
+  scope refusal must test for both. "Declared scope required but not provided" stays
+  `BOUND_EXCEEDED` (no scope was supplied at all; not a refusal of a scope value). Needs a release.
 
 ## 0.17.0 — 2026-11-20 (browser-safe entry)
 
