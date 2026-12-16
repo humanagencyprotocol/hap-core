@@ -29,12 +29,23 @@ describe('boundActionTypes', () => {
       .toEqual(['order']);
   });
 
-  it('an undeclared count bound named for an action counts that action', () => {
-    expect(boundActionTypes('delete_daily_max', f({ boundType: { kind: 'cumulative_count', window: 'daily' } }))).toEqual(['delete']);
+  it('a count bound without appliesTo governs every action type, whatever its name says (rules 3 and 7)', () => {
+    const count = f({ boundType: { kind: 'cumulative_count', window: 'daily' } });
+    expect(boundActionTypes('delete_daily_max', count)).toBeUndefined();
+    expect(boundActionTypes('write_daily_max', count)).toBeUndefined();
+    expect(boundActionTypes('send_weekly_max', count)).toBeUndefined();
+    expect(boundActionTypes('delete_daily_max', count, ['write', 'delete', 'read'])).toEqual(['write', 'delete', 'read']);
+  });
+
+  it('appliesTo wins over the registry', () => {
+    const count = f({ appliesTo: ['write'], boundType: { kind: 'cumulative_count', window: 'daily' } });
+    expect(boundActionTypes('delete_daily_max', count, ['write', 'delete'])).toEqual(['write']);
   });
 
   it('transaction_* and undeclared sums govern every action type', () => {
     expect(boundActionTypes('transaction_count_daily_max', f({ boundType: { kind: 'cumulative_count', window: 'daily' } }))).toBeUndefined();
     expect(boundActionTypes('amount_daily_max', f({ boundType: { kind: 'cumulative_sum', of: 'amount', window: 'daily' } }))).toBeUndefined();
+    expect(boundActionTypes('amount_daily_max', f({ boundType: { kind: 'cumulative_sum', of: 'amount', window: 'daily' } }), ['order', 'refund']))
+      .toEqual(['order', 'refund']);
   });
 });

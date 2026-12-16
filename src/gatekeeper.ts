@@ -294,23 +294,26 @@ async function verifyOneMandateErrors(blob: string, opts: MandateCheckOptions): 
 
 /**
  * Which action types' executions count toward this cumulative bound's
- * running total — `undefined` means all of them. Display-only now that
- * local cumulative enforcement is removed (protocol.md → *Enforcement
- * Authority*: cumulative bounds are AS-only). Exported so a gateway's own
- * usage display partitions totals the same way the Authority Server does.
+ * running total: the bound's `appliesTo` when it declares one, otherwise every
+ * action type of the profile (protocol.md → Bounds Schema, rules 3 and 7). The
+ * bound's name is never read: `write_daily_max` without `appliesTo` governs
+ * every action type, not `write`.
+ *
+ * With `registry` (the profile's `boundsSchema.actionTypes`), "every action
+ * type" is returned as that list; without it, `undefined` means "all". Display
+ * only now that local cumulative enforcement is removed (protocol.md →
+ * *Enforcement Authority*: cumulative bounds are AS-only). Exported so a
+ * gateway's own usage display partitions totals the same way the Authority
+ * Server does.
+ *
+ * `fieldName` is not used any more; it stays so existing callers compile.
  */
 export function boundActionTypes(
-  fieldName: string,
+  _fieldName: string,
   fieldDef: ProfileBoundsField,
+  registry?: readonly string[],
 ): readonly string[] | undefined {
-  if (fieldDef.appliesTo) return fieldDef.appliesTo;
-
-  const bt = fieldDef.boundType;
-  if (!bt || bt.kind !== 'cumulative_count') return undefined;
-
-  const prefix = fieldName.replace(/_(?:daily|monthly|weekly)_max$/, '');
-  if (prefix === fieldName || prefix.startsWith('transaction')) return undefined;
-  return [prefix];
+  return fieldDef.appliesTo ?? registry;
 }
 
 /**
