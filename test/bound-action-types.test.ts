@@ -48,4 +48,9 @@ describe('boundActionTypes', () => {
     expect(boundActionTypes('amount_daily_max', f({ boundType: { kind: 'cumulative_sum', of: 'amount', window: 'daily' } }), ['order', 'refund']))
       .toEqual(['order', 'refund']);
   });
+
+  it('an empty registry reads as none given (every action type), not as "none"', () => {
+    const count = f({ boundType: { kind: 'cumulative_count', window: 'daily' } });
+    expect(boundActionTypes('write_daily_max', count, [])).toBeUndefined();
+  });
 });

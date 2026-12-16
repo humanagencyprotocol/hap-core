@@ -313,7 +313,8 @@ export function boundActionTypes(
   fieldDef: ProfileBoundsField,
   registry?: readonly string[],
 ): readonly string[] | undefined {
-  return fieldDef.appliesTo ?? registry;
+  // An empty registry names no action types: it reads as "no registry given" (every action type), never as "none".
+  return fieldDef.appliesTo ?? (registry && registry.length > 0 ? registry : undefined);
 }
 
 /**
