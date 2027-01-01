@@ -16,8 +16,8 @@
     that is not the ticket's (`mandateId` or `version` differs), and `aboveCap: true` for a mandate
     without above-cap caps.
 
-  This holds for v0.7 too: `approvalSignatures` is new in v0.8, so a v0.7 `review_above_cap` ticket
-  that names a proposal is refused under this line.
+  This holds for v0.7 too: a v0.7 `review_above_cap` ticket that names a proposal needs a verifiable
+  signature from every listed approver. `approvalSignatures` is new in v0.8, so expect a refusal.
 
   Unchanged: an `automatic` ticket needs no approval signature. The code is
   `APPROVAL_SIGNATURE_REQUIRED` in every case.
