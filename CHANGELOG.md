@@ -9,10 +9,18 @@
   - `review` with above-cap fields, `aboveCap` not passed: passes only with the owner's and the
     approvers' signatures; otherwise refused, and the message asks for `aboveCap`.
   - `review`, ticket names no proposal: refused (nothing shows the owner decided).
-  - `review_above_cap`, ticket names no proposal, `aboveCap: true`: refused.
+  - `review_above_cap`, ticket names no proposal: needs none, unless the caller passes
+    `aboveCap: true`; then refused. Pass `aboveCap` to check the Authority Server's word that the
+    action was below the caps.
+  - Refused as well: a mandate with an unknown mode or malformed owner or above-cap fields, a mandate
+    that is not the ticket's (`mandateId` or `version` differs), and `aboveCap: true` for a mandate
+    without above-cap caps.
 
-  Unchanged: a `review_above_cap` ticket without a proposal (below the caps) and an `automatic`
-  ticket need no approval signature. The code is `APPROVAL_SIGNATURE_REQUIRED` in every case.
+  This holds for v0.7 too: `approvalSignatures` is new in v0.8, so a v0.7 `review_above_cap` ticket
+  that names a proposal is refused under this line.
+
+  Unchanged: an `automatic` ticket needs no approval signature. The code is
+  `APPROVAL_SIGNATURE_REQUIRED` in every case.
 
 ## 0.18.0 — 2026-12-16
 
