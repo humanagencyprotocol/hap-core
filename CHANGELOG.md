@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- Verifier policy, `require_approval_signature`: which signatures a ticket needs now follows from
+  the mandate's signed mode, never from which signatures it carries:
+  - `review_above_cap`, ticket names a proposal: the approvers' signatures are required, whatever
+    `aboveCap` says.
+  - `review` with above-cap fields, `aboveCap` not passed: passes only with the owner's and the
+    approvers' signatures; otherwise refused, and the message asks for `aboveCap`.
+  - `review`, ticket names no proposal: refused (nothing shows the owner decided).
+  - `review_above_cap`, ticket names no proposal: needs none, unless the caller passes
+    `aboveCap: true`; then refused. Pass `aboveCap` to check the Authority Server's word that the
+    action was below the caps.
+  - Refused as well: a mandate with an unknown mode or malformed owner or above-cap fields, a mandate
+    that is not the ticket's (`mandateId` or `version` differs), and `aboveCap: true` for a mandate
+    without above-cap caps.
+
+  This holds for v0.7 too: a v0.7 `review_above_cap` ticket that names a proposal needs a verifiable
+  signature from every listed approver. `approvalSignatures` is new in v0.8, so expect a refusal.
+
+  Unchanged: an `automatic` ticket needs no approval signature. The code is
+  `APPROVAL_SIGNATURE_REQUIRED` in every case.
+
 ## 0.18.0 — 2026-12-16
 
 - `boundActionTypes()` follows Bounds Schema rules 3 and 7: a bound's `appliesTo`, otherwise every

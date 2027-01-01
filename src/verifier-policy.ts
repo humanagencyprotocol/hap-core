@@ -11,10 +11,11 @@
 
 import { HapError, type HapErrorCode } from './errors';
 import type { Mandate, OwnerSignatureBinding } from './types';
-import type { TicketPayload } from './ticket';
+import type { TicketPayload, VerifiedApprovals } from './ticket';
 import { verifyTicketSignature, verifyTicketApprovals, approvalsSufficient } from './ticket';
 import { verifyTicketProjection, verifyProjectionOwner, type TicketProjection } from './ticket-projection';
-import { verifyMandateSignature } from './mandate';
+import { verifyMandateSignature, validateMandateOwners, validateAboveCapFields } from './mandate';
+import { COMMITMENT_MODES } from './commitment-modes';
 import { verifyOwnerSignatures, bindingRank, BINDING_RANK } from './owner-signature';
 
 export interface VerifierPolicy {
@@ -49,8 +50,21 @@ export interface PolicyInput {
   now?: number;
   /** The relying party acts on the artifact (freshness applies to `valid_until`). */
   asAuthorization?: boolean;
-  /** Whether the ticket's action exceeded an approval-kind cap — known to a
-   * party that holds the mandate's caps and the execution context. */
+  /**
+   * Whether the ticket's action exceeded a cap in the mandate's
+   * `above_cap_caps`, or lacks the field such a cap reads (which counts as
+   * above it). Which execution-context field a cap reads is declared by the
+   * profile (`boundType.of`), so only the caller can tell. Pass it whenever
+   * the mandate carries above-cap fields; `require_approval_signature` uses it:
+   *
+   * - `review`: left out, the ticket passes only if it carries the approvers'
+   *   signatures as well as the owner's; otherwise the line refuses and says so.
+   * - `review_above_cap`, ticket names a proposal: not consulted, such a
+   *   ticket is above the cap by itself.
+   * - `review_above_cap`, ticket names no proposal: `true` refuses. Left out,
+   *   the line takes the Authority Server's word that the action was below
+   *   the caps; only this value lets a relying party check that.
+   */
   aboveCap?: boolean;
 }
 
@@ -157,22 +171,71 @@ export async function evaluateVerifierPolicy(policy: VerifierPolicy, input: Poli
   }
 
   if (policy.require_approval_signature) {
-    const ticket = input.ticket;
-    const mandate = input.mandate;
-    if (!ticket || !mandate) {
-      throw new PolicyError('require_approval_signature', 'APPROVAL_SIGNATURE_REQUIRED', 'the complete ticket and its mandate are needed to verify approvals');
+    await checkApprovalSignatures(input);
+  }
+}
+
+/**
+ * `require_approval_signature`: the ticket carries a verifiable signature for
+ * each decision it rests on. Which decisions those are follows from the signed
+ * mode, never from which signatures the ticket happens to carry:
+ *
+ * - `review`: the Mandate Owner's, always; above a cap the approvers' too.
+ * - `review_above_cap`: the approvers'. A proposal exists only above a cap
+ *   (*Commitment Modes*, rule 6), so naming one is being above it. A ticket
+ *   that names none was issued as below the caps and rests on no decision;
+ *   the caller who knows better says so with `aboveCap: true`.
+ * - `automatic`: none.
+ *
+ * A mandate whose mode, owner or above-cap fields are malformed does not say
+ * what is needed, and a mandate that is not the ticket's says nothing about
+ * it: both refuse.
+ */
+async function checkApprovalSignatures(input: PolicyInput): Promise<void> {
+  const refuse = (message: string) => new PolicyError('require_approval_signature', 'APPROVAL_SIGNATURE_REQUIRED', message);
+  const { ticket, mandate } = input;
+  if (!ticket || !mandate) throw refuse('the complete ticket and its mandate are needed to verify approvals');
+
+  const { commitment_mode: mode, above_cap_approvers: capApprovers, mandate_id, version } = mandate.payload;
+  try {
+    if (!COMMITMENT_MODES.includes(mode)) {
+      throw new HapError('MALFORMED_MANDATE', `unknown commitment_mode ${JSON.stringify(mode)}`);
     }
-    if (ticket.proposalId !== undefined) {
-      let verified;
-      try {
-        verified = await verifyTicketApprovals(ticket, mandate);
-      } catch (err) {
-        throw new PolicyError('require_approval_signature', 'APPROVAL_SIGNATURE_REQUIRED', (err as Error).message);
-      }
-      const aboveCap = input.aboveCap ?? (ticket.approvalSignatures !== undefined && ticket.approvalSignatures.length > 0);
-      if (!approvalsSufficient(mandate, verified, aboveCap)) {
-        throw new PolicyError('require_approval_signature', 'APPROVAL_SIGNATURE_REQUIRED', 'the ticket lacks a verifiable signature for each decision it rests on');
-      }
+    validateMandateOwners(mandate.payload);
+    validateAboveCapFields(mandate.payload);
+  } catch (err) {
+    throw refuse(`the mandate does not say which approvals are needed (${(err as Error).message})`);
+  }
+  if (ticket.mandateId !== mandate_id || ticket.version !== version) {
+    throw refuse('the mandate supplied is not the one the ticket was issued under (mandateId or version differs)');
+  }
+  if (input.aboveCap === true && capApprovers === undefined) {
+    throw refuse('aboveCap is true, but the mandate carries no above-cap caps');
+  }
+
+  const namesProposal = ticket.proposalId !== undefined;
+  if (!namesProposal && mode !== 'review' && input.aboveCap !== true) return;
+
+  let verified: VerifiedApprovals;
+  try {
+    verified = await verifyTicketApprovals(ticket, mandate);
+  } catch (err) {
+    throw refuse(`an approval on the ticket does not verify (${(err as Error).message})`);
+  }
+
+  const aboveCap = mode === 'review_above_cap' && namesProposal ? true : input.aboveCap;
+  if (aboveCap === undefined && mode === 'review' && capApprovers !== undefined) {
+    // Unknown. Signatures for both decisions satisfy either answer.
+    if (approvalsSufficient(mandate, verified, true)) return;
+    if (approvalsSufficient(mandate, verified, false)) {
+      throw refuse(
+        "the ticket carries the Mandate Owner's approval but not enough above-cap approvals, and the mandate has above-cap caps: " +
+          'pass aboveCap (true or false) to say whether the action exceeded one',
+      );
     }
+  }
+  // The second test: a v0.7 mandate may list no approver, and then counts to zero.
+  if (!approvalsSufficient(mandate, verified, aboveCap ?? false) || (aboveCap && verified.approvers.length === 0)) {
+    throw refuse('the ticket lacks a verifiable signature for each decision it rests on');
   }
 }
